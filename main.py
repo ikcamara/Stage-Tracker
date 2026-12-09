@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI,HTTPException
 
 app = FastAPI()
 
@@ -62,11 +62,25 @@ candidatures_db =[
 ] 
 
 @app.get("/candidatures")
-def recuperer_candidatures():
-    return{
-        "message" : "Liste des candidatures",
-        "candidatures" : candidatures_db
-    }
+def recuperer_candidatures(ville: str | None = None, statut: str | None = None, priorite: str | None = None, entreprise: str | None = None):
+    liste_candidatures= []
+    for candidature in candidatures_db:
+       if ville is not None:
+           if candidature["ville"].lower() != ville.lower():
+               continue
+       if statut is not None:
+           if candidature["statut"].lower() != statut.lower():
+               continue
+       if priorite is not None:
+                  if candidature["priorite"].lower() != priorite.lower():
+                      continue
+       if entreprise is not None:
+                   if entreprise.lower() not in candidature["nom_entreprise"].lower():
+                       continue
+       liste_candidatures.append(candidature)
+
+    return liste_candidatures
+   
 @app.get("/candidatures/total")
 def total_candidatures():
     total = 0
@@ -115,3 +129,14 @@ def stats():
         "refusees" : len(candidatures_refusees()),
         "entretiens" : len(entretiens()) 
     }
+
+@app.get("/candidatures/{candidature_id}")
+def consulter_candidatures(candidature_id: int):
+    for candidature in candidatures_db:
+        if candidature_id == candidature["id"]:
+            return candidature
+
+    raise HTTPException(
+        status_code= 404,
+        detail = "Candidature introuvable"
+    )
